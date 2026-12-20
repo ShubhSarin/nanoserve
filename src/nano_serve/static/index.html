@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NanoServe · Inference console</title>
+<style>
+:root{color-scheme:dark;--line:#282d39;--muted:#99a4b8;--green:#50deb0;--amber:#f3b962;--blue:#589fff;--iris:#b4a2ff}
+*{box-sizing:border-box}
+body{margin:0;background:#0a0d13;color:#eef2fb;font:14px/1.5 "Segoe UI",system-ui,sans-serif}
+header{border-bottom:1px solid var(--line);background:#0e1119}
+nav,main{width:min(1330px,93%);margin:auto}
+nav,.row,.heading,.key,form{display:flex;align-items:center;gap:12px}
+nav{height:70px}
+nav strong{font-size:21px;letter-spacing:-.9px}
+nav span{padding-left:16px;border-left:1px solid var(--line)}
+small,nav span,.key,label,footer{font-size:13px;color:var(--muted)}
+output,.mono,b,button.run{font:13px Consolas,monospace;font-variant-numeric:tabular-nums}
+output,.push{margin-left:auto}
+output{color:var(--green)}
+output:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:8px;box-shadow:0 0 10px currentColor}
+.heading{margin:34px 0 26px;justify-content:space-between;flex-wrap:wrap}
+h1,h2,p{margin:0}
+h1{font-size:clamp(24px,3vw,32px);letter-spacing:-1.2px;font-weight:600}
+h2{font-size:17px;letter-spacing:-.4px;font-weight:600}
+button,input{font:inherit}
+button{cursor:pointer;border:0;border-radius:8px;background:var(--iris);color:#17122a;font-weight:650;padding:13px 19px}
+button:hover{filter:brightness(1.12)}
+button:disabled{opacity:.55;cursor:default}
+input[type=checkbox]{accent-color:var(--iris)}
+.layout{display:grid;grid-template-columns:1.12fr 1fr;gap:24px;align-items:start}
+section,aside{min-width:0}
+article,aside{border:1px solid var(--line);background:#11151e;border-radius:14px}
+article{padding:17px 19px;margin-top:13px}
+article.live{border-color:#7564b8}
+article .row{gap:9px}
+.tag{color:var(--iris);font-size:12px;letter-spacing:.08em}
+b{padding:4px 8px;border-radius:5px;background:#1b212e;color:#bdc8db;font-size:12px}
+.accept{color:var(--green);background:#142b29}
+form{margin-top:13px;gap:8px}
+input[type=text]{width:100%;min-width:0;background:#0b0f17;border:1px solid var(--line);border-radius:7px;padding:9px 11px;color:#e3e8f1}
+input:focus-visible,button:focus-visible{outline:2px solid var(--iris)}
+button.run{background:#252339;color:var(--iris);padding:8px 13px;font-size:17px}
+p{white-space:pre-wrap;overflow-wrap:anywhere;min-height:54px;max-height:148px;overflow:auto;margin-top:12px;line-height:1.9}
+p:empty:before{content:"Waiting for prompt…";color:#8591a7;font-size:13px}
+.live p:after{content:"";display:inline-block;width:6px;height:14px;background:var(--iris);vertical-align:middle}
+.draft,.target{border-radius:3px;padding:2px 0;box-decoration-break:clone}
+.draft{background:#14332c;color:#a0efcf;box-shadow:inset 0 -1px #307e62}
+.target{background:#382b19;color:#ffd291;box-shadow:inset 0 -1px #a67333}
+.key{gap:16px;flex-wrap:wrap}
+.key span{display:flex;gap:7px;align-items:center}
+i,.cell{display:block;border-radius:4px;background:#293244}
+i{width:11px;height:11px;border-radius:3px}
+.active{background:var(--blue)}
+.warm{background:#332819;box-shadow:inset 0 0 0 1px var(--amber)}
+.shared{background:var(--green)}
+aside{padding:23px}
+aside .key{justify-content:space-between;margin:16px 0}
+#grid{display:grid;grid-template-columns:repeat(16,1fr);gap:clamp(3px,.4vw,7px);margin-top:22px}
+.cell{aspect-ratio:1;transition:background .16s}
+.cell:hover{outline:1px solid white;outline-offset:2px}
+#inspect{display:block;font-size:12px;color:var(--muted);min-height:35px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:20px 9px;padding:19px 0;border-block:1px solid var(--line)}
+.stats strong{display:block;font:23px/1.5 Consolas,monospace;letter-spacing:-1px}
+.track{background:#293244;height:6px;border-radius:6px;overflow:hidden;margin:10px 0}
+#bar{background:var(--blue);width:0;height:100%;transition:width .2s}
+footer{margin:19px 0 35px}
+@media(max-width:940px){.layout{grid-template-columns:1fr}nav span{display:none}.heading{margin-top:22px}aside{padding:17px}}
+@media(max-width:520px){.row,.key{gap:8px;flex-wrap:wrap}article{padding:13px}.heading button{width:100%}.key,small{font-size:12px}.stats strong{font-size:19px}}
+</style>
+</head>
+<body>
+<header><nav>
+<svg width="32" height="34" viewBox="0 0 32 34" aria-hidden="true"><path fill="#7960df" d="M1 24 16 16 31 24 16 32Z"/><path fill="#a18aff" d="M1 17 16 9 31 17 16 25Z"/><path fill="#d1c6ff" d="M1 10 16 2 31 10 16 18Z"/></svg>
+<strong>NanoServe</strong><span>Inference console</span><output id="connection">Connecting</output>
+</nav></header>
+<main>
+<div class="heading">
+<h1>Live inference</h1>
+<div class="row"><label><input type="checkbox" id="spec" checked> Speculative decoding</label>
+<button id="launch">▶ &nbsp; Launch 3 Concurrent Streams</button></div>
+</div>
+<div class="layout">
+<section>
+<div class="row"><h2>Chat streams</h2>
+<div class="key push"><span><i class="shared"></i>Draft accepted</span><span><i class="warm"></i>Target</span></div></div>
+<div id="streams"></div>
+</section>
+<aside>
+<div class="row"><h2>Physical KV blocks</h2><small class="push mono">250 ms</small></div>
+<div id="grid" aria-label="Physical KV block grid"></div>
+<div class="key">
+<span><i></i>Free <span id="free"></span></span><span><i class="warm"></i>Warm <span id="warm"></span></span>
+<span><i class="active"></i>Active <span id="active"></span></span><span><i class="shared"></i>Shared <span id="shared"></span></span>
+</div>
+<span id="inspect" class="mono">Hover a block to inspect ownership</span>
+<div class="stats">
+<div><small>Blocks in use</small><strong id="used">—</strong></div>
+<div><small>KV waste</small><strong id="waste">—</strong></div>
+<div><small>Prefix hit rate</small><strong id="rate">—</strong></div>
+<div><small>Cached blocks</small><strong id="cached">—</strong></div>
+<div><small>Prefix hits</small><strong id="hits">—</strong></div>
+<div><small>Preemptions</small><strong id="preempt">—</strong></div>
+</div>
+<div class="row" style="margin-top:18px"><small>Pool utilization</small><span id="util" class="mono push">—</span></div>
+<div class="track"><div id="bar"></div></div>
+<small id="capacity"></small>
+</aside>
+</div>
+<footer>Warm blocks remain available for reuse. KV waste measures empty slots in occupied blocks.</footer>
+</main>
+<template id="panel">
+<article>
+<div class="row"><strong class="tag mono"></strong><b class="push speed">— tok/s</b><b class="accept" title="Accepted draft tokens divided by draft proposals">— accepted</b></div>
+<form><input type="text" required><button class="run" aria-label="Run stream">↑</button></form>
+<p></p>
+</article>
+</template>
+<script>
+const $ = id => document.getElementById(id)
+const prompts = ['How does paged attention manage memory?', 'Explain speculative decoding in simple terms.', 'How does prefix caching help concurrent requests?']
+const panels = prompts.map((prompt, i) => {
+  const card = $('panel').content.firstElementChild.cloneNode(true)
+  card.querySelector('strong').textContent = 'STREAM 0' + (i + 1)
+  const input = card.querySelector('input')
+  input.value = prompt
+  input.setAttribute('aria-label', 'Prompt ' + (i + 1))
+  card.querySelector('form').onsubmit = e => { e.preventDefault(); run(card) }
+  $('streams').append(card)
+  return card
+})
+$('launch').onclick = () => panels.forEach(card => card.querySelector('form').requestSubmit())
+
+async function run(card) {
+  const [speed, accept] = card.querySelectorAll('b')
+  const button = card.querySelector('button'), input = card.querySelector('input')
+  const out = card.querySelector('p'), spec = $('spec').checked
+  const messages = [
+    {role:'system', content:'You teach machine learning systems. Give one concise paragraph with a concrete example and no markdown.'},
+    {role:'user', content:input.value}
+  ]
+  card.classList.add('live')
+  button.disabled = input.disabled = $('launch').disabled = true
+  out.replaceChildren()
+  speed.textContent = 'Starting…'
+  accept.textContent = spec ? '— accepted' : 'Paged'
+  const start = performance.now()
+  let count = 0, buffer = ''
+  try {
+    const res = await fetch('/v1/chat/completions', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({messages, stream:true, max_tokens:128, use_speculative:spec})
+    })
+    if (!res.ok) throw Error((await res.json()).detail || res.statusText)
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
+    while (true) {
+      const {value, done} = await reader.read()
+      if (done) throw Error('Stream interrupted')
+      const lines = (buffer + value).split('\n')
+      buffer = lines.pop()
+      for (const line of lines) {
+        if (!line.startsWith('data:')) continue
+        const data = line.slice(5).trim()
+        if (data === '[DONE]') return
+        const {choices, nano_serve:info} = JSON.parse(data)
+        if (choices[0].finish_reason) continue
+        const span = document.createElement('span')
+        span.className = info.source
+        span.textContent = choices[0].delta.content
+        out.append(span)
+        out.scrollTop = out.scrollHeight
+        speed.textContent = (++count * 1000 / (performance.now() - start)).toFixed(1) + ' tok/s'
+        if (spec) accept.textContent = Math.round(100 * info.acceptance_rate) + '% accepted'
+      }
+    }
+  } catch (error) {
+    out.append(document.createTextNode(error.message))
+  } finally {
+    if (!count) speed.textContent = '0 tok/s'
+    card.classList.remove('live')
+    button.disabled = input.disabled = false
+    $('launch').disabled = !!document.querySelector('.live')
+  }
+}
+
+let polling = false
+async function refresh() {
+  if (polling) return
+  polling = true
+  try {
+    const res = await fetch('/debug/kv_state', {cache:'no-store'})
+    if (!res.ok) throw Error()
+    const s = await res.json(), grid = $('grid')
+    $('connection').textContent = s.mock ? 'Mock mode' : 'Live · Qwen 3B'
+    $('connection').style.color = ''
+    if (grid.childElementCount !== s.num_blocks)
+      grid.replaceChildren(...s.blocks.map(() => document.createElement('div')))
+    const counts = {free:0,warm:0,active:0,shared:0}
+    for (const block of s.blocks) {
+      const cell = grid.children[block.id]
+      counts[block.status]++
+      cell.className = 'cell ' + block.status
+      cell.title = '#' + block.id + ' · ' + block.status + ' · refs ' + block.ref_count + ' · seq ' + (block.seq_ids.join(', ') || '—')
+    }
+    for (const key in counts) $(key).textContent = counts[key]
+    $('inspect').textContent = grid.querySelector(':hover')?.title || 'Hover a block to inspect ownership'
+    $('used').textContent = s.used_count + '/' + s.num_blocks
+    $('cached').textContent = s.prefix_cache_size
+    $('waste').textContent = s.waste_pct.toFixed(1) + '%'
+    $('hits').textContent = s.prefix_hits + '/' + s.prefix_lookups
+    $('rate').textContent = s.prefix_lookups ? (100 * s.prefix_hits / s.prefix_lookups).toFixed(1) + '%' : '—'
+    $('preempt').textContent = s.num_preemptions
+    $('bar').style.width = $('util').textContent = (100 * s.used_count / s.num_blocks).toFixed(1) + '%'
+    $('capacity').textContent = s.num_blocks + ' blocks × ' + s.block_size + ' tokens · ' + s.free_count + ' available blocks'
+  } catch {
+    $('connection').textContent = 'Disconnected'
+    $('connection').style.color = 'var(--amber)'
+  } finally { polling = false }
+}
+refresh()
+setInterval(refresh, 250)
+</script>
+</body>
+</html>
