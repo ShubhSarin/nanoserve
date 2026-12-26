@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nanoserve"
+version = "0.1.0"
+description = "Minimal LLM serving engine built from scratch in PyTorch with paged attention, continuous batching, speculative decoding, and an OpenAI-compatible SSE server."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+dependencies = [
+    "torch",
+    "transformers",
+    "fastapi",
+    "uvicorn",
+    "pydantic",
+    "anyio",
+]
+
+[project.optional-dependencies]
+bench = [
+    "matplotlib",
+    "numpy",
+]
+dev = [
+    "pytest",
+    "httpx",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+nano_serve = ["static/*"]
