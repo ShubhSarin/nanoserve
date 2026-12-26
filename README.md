@@ -1,6 +1,6 @@
 # NanoServe
 
-A minimal LLM serving engine built from scratch in PyTorch to understand the internals behind systems like vLLM — replacing black-box `model.generate()` with explicit KV-cache memory management, paged attention, continuous batching, speculative decoding, and an OpenAI-compatible SSE server.
+A minimal, readable LLM serving engine (**<1,500 lines of pure PyTorch**) built from scratch to expose the internals behind systems like vLLM — replacing black-box `model.generate()` with explicit KV-cache memory management, paged attention, continuous batching, speculative decoding, and an OpenAI-compatible SSE server.
 
 ![Dense KV Cache vs Paged KV Cache](docs/images/dense_vs_paged_kv.jpg)
 
