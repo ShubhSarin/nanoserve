@@ -65,6 +65,14 @@ flowchart LR
 
 ## Quickstart
 
+### 0. Install
+
+```bash
+pip install -e .
+# With benchmark and test dependencies
+pip install -e ".[bench,dev]"
+```
+
 ### 1. Run the Server
 
 Start in mock mode (no GPU or model download required):
